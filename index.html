@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高教深耕計畫活動線上申請與經費編列系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Header Navbar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="logo-group">
+        <i class="fa-solid fa-graduation-cap logo-icon"></i>
+        <div>
+          <h1>高教深耕計畫活動線上申請系統</h1>
+          <p class="subtitle">高等教育深耕計畫線上管理模組 ‧ 主計法規與管考自動化系統</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <span class="draft-badge" id="draftBadge"><i class="fa-solid fa-clock-rotate-left"></i> 草稿：未儲存</span>
+        <button class="btn btn-outline" id="btnDraft"><i class="fa-solid fa-floppy-disk"></i> 暫存草稿</button>
+        <button class="btn btn-secondary" id="btnPreview"><i class="fa-solid fa-file-pdf"></i> 預覽計畫書</button>
+        <button class="btn btn-primary" id="btnSubmit"><i class="fa-solid fa-paper-plane"></i> 正式送出審查</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Stepper Navigation -->
+    <nav class="stepper-nav">
+      <div class="step-item active" data-step="1">
+        <div class="step-circle">1</div>
+        <div class="step-label">基本資訊與計畫對應</div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-item" data-step="2">
+        <div class="step-circle">2</div>
+        <div class="step-label">活動規劃與動態議程</div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-item" data-step="3">
+        <div class="step-circle">3</div>
+        <div class="step-label">質與量成效KPI</div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-item active-highlight" data-step="4">
+        <div class="step-circle"><i class="fa-solid fa-calculator"></i> 4</div>
+        <div class="step-label">【重點】經費需求編列</div>
+      </div>
+      <div class="step-divider"></div>
+      <div class="step-item" data-step="5">
+        <div class="step-circle">5</div>
+        <div class="step-label">佐證附件與線上簽核</div>
+      </div>
+    </nav>
+
+    <!-- Form Section 1: Basic Info & Project Architecture -->
+    <section class="card-section" id="section1">
+      <div class="card-header">
+        <h2><i class="fa-solid fa-sitemap"></i> 區塊 1：基本資訊與深耕計畫架構連動</h2>
+        <span class="badge badge-info">自動檢核</span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="projectYear" class="required">計畫執行年度</label>
+            <select id="projectYear" class="form-control">
+              <option value="115" selected>115 年度</option>
+              <option value="116">116 年度</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="organizerDept" class="required">主辦 / 承辦單位</label>
+            <select id="organizerDept" class="form-control">
+              <option value="DEPT_NURSING">護理系</option>
+              <option value="DEPT_IM">資訊管理系 (已自動帶入)</option>
+              <option value="DEPT_RD">研究發展處</option>
+              <option value="DEPT_AA">教務處教學發展中心</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="applicantName" class="required">申請人 / 聯絡窗口</label>
+            <input type="text" id="applicantName" class="form-control" value="範例人員 (分機 #2300, user@example.com)">
+          </div>
+
+          <div class="form-group full-width">
+            <label class="required">計畫四大面向</label>
+            <div class="radio-group">
+              <label class="radio-label active"><input type="radio" name="dimension" value="1" checked> 1. 教學創新精進</label>
+              <label class="radio-label"><input type="radio" name="dimension" value="2"> 2. 善盡社會責任</label>
+              <label class="radio-label"><input type="radio" name="dimension" value="3"> 3. 產學合作連結</label>
+              <label class="radio-label"><input type="radio" name="dimension" value="4"> 4. 提升高教公共性</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="subProject" class="required">子計畫代碼與名稱</label>
+            <select id="subProject" class="form-control">
+              <option value="SUB_1_1">子計畫1：教師教學革新 產業實務增能</option>
+              <option value="SUB_1_2">子計畫2：學生跨域學習 創新實踐養成</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="subCategory" class="required">分項計畫</label>
+            <select id="subCategory" class="form-control">
+              <option value="CAT_1_1_1">分項1-1：推動教學創新提升教學效能</option>
+              <option value="CAT_1_1_2">分項1-2：強化師資產業實務研習</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="detailItem" class="required">細部執行項目</label>
+            <select id="detailItem" class="form-control">
+              <option value="ITEM_1_1_A">1-1.1.A：提供教師創新教學研習活動與工作坊</option>
+              <option value="ITEM_1_1_B">1-1.1.B：數位教材錄製與生成式 AI 工具補助</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="kpiSelect" class="required">對應報部與校級 KPI 績效指標</label>
+            <select id="kpiSelect" class="form-control" multiple size="3">
+              <option value="KPI_001" selected>【報部核心】教師參與實務研習與工作坊人次</option>
+              <option value="KPI_002" selected>【校級指標】產出創新數位教學教材件數</option>
+              <option value="KPI_003">【校級指標】參與三創競賽及產學合作成果</option>
+            </select>
+            <small class="help-text"><i class="fa-solid fa-circle-info"></i> 可按 Ctrl / Cmd 多選關鍵指標</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Form Section 2: Activity Planning & Dynamic Schedule -->
+    <section class="card-section" id="section2">
+      <div class="card-header">
+        <h2><i class="fa-solid fa-calendar-days"></i> 區塊 2：活動規劃與實施內容（動態場次議程）</h2>
+        <button class="btn btn-sm btn-secondary" id="btnAddSchedule"><i class="fa-solid fa-plus"></i> 新增場次/議程</button>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="actTitle" class="required">活動主題 / 名稱 (100字內)</label>
+            <input type="text" id="actTitle" class="form-control" value="高教深耕-AI創新教學與實務工作坊系列研習">
+          </div>
+          <div class="form-group">
+            <label for="actCategory" class="required">活動類別</label>
+            <select id="actCategory" class="form-control">
+              <option value="WORKSHOP" selected>專題講座/工作坊</option>
+              <option value="COMPETITION">競賽參賽/培訓</option>
+              <option value="VISIT">跨校/產學參訪</option>
+              <option value="EXHIBITION">成果展覽/發表會</option>
+              <option value="OTHER">其它</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="actDates" class="required">實施期程 (日期區間)</label>
+            <input type="text" id="actDates" class="form-control" value="2026/05/15 ~ 2026/05/22">
+          </div>
+          <div class="form-group">
+            <label for="actLocationType" class="required">活動地點型態</label>
+            <select id="actLocationType" class="form-control">
+              <option value="INSIDE" selected>校內實體 (B313 數位語言教室)</option>
+              <option value="ONLINE">線上遠距 (Google Meet / Teams)</option>
+              <option value="OUTSIDE">校外場地</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="expectedPeople" class="required">預估參與總人次</label>
+            <input type="number" id="expectedPeople" class="form-control" value="90">
+          </div>
+
+          <div class="form-group full-width">
+            <label for="actPurpose" class="required">活動目的與預期內容說明</label>
+            <textarea id="actPurpose" class="form-control" rows="3">為因應生成式 AI 在高等教育教學變革，本研習協助參與教師掌握 AI 輔助教材錄製、實務案例設計，提升教學品質與研究計畫產出量能。</textarea>
+          </div>
+        </div>
+
+        <!-- Dynamic Schedule Table -->
+        <div class="table-wrapper">
+          <table class="custom-table" id="scheduleTable">
+            <thead>
+              <tr>
+                <th>場次</th>
+                <th>日期</th>
+                <th>星期</th>
+                <th>時間起訖</th>
+                <th>時數</th>
+                <th>研習單元/主題</th>
+                <th>講者姓名與單位</th>
+                <th>講者身分</th>
+                <th>地點</th>
+                <th style="width: 80px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-center">1</td>
+                <td><input type="date" class="form-control form-control-sm" value="2026-05-15"></td>
+                <td class="text-center weekday-cell">週五</td>
+                <td><input type="text" class="form-control form-control-sm" value="13:00~16:00"></td>
+                <td><input type="number" class="form-control form-control-sm schedule-hours" value="3.0" step="0.5"></td>
+                <td><input type="text" class="form-control form-control-sm" value="AI數位教材錄製與應用"></td>
+                <td><input type="text" class="form-control form-control-sm" value="範例人員 (輔英科大)"></td>
+                <td>
+                  <select class="form-control form-control-sm">
+                    <option value="INSIDE">校內</option>
+                    <option value="OUTSIDE" selected>校外</option>
+                  </select>
+                </td>
+                <td><input type="text" class="form-control form-control-sm" value="B313教室"></td>
+                <td class="text-center">
+                  <button class="btn-icon btn-danger btn-del-row"><i class="fa-solid fa-trash"></i></button>
+                </td>
+              </tr>
+              <tr>
+                <td class="text-center">2</td>
+                <td><input type="date" class="form-control form-control-sm" value="2026-05-22"></td>
+                <td class="text-center weekday-cell">週五</td>
+                <td><input type="text" class="form-control form-control-sm" value="09:00~12:00"></td>
+                <td><input type="number" class="form-control form-control-sm schedule-hours" value="3.0" step="0.5"></td>
+                <td><input type="text" class="form-control form-control-sm" value="教學實踐研究計畫撰寫技巧"></td>
+                <td><input type="text" class="form-control form-control-sm" value="張教授 (臺灣大學)"></td>
+                <td>
+                  <select class="form-control form-control-sm">
+                    <option value="INSIDE">校內</option>
+                    <option value="OUTSIDE" selected>校外</option>
+                  </select>
+                </td>
+                <td><input type="text" class="form-control form-control-sm" value="A101國際會議廳"></td>
+                <td class="text-center">
+                  <button class="btn-icon btn-danger btn-del-row"><i class="fa-solid fa-trash"></i></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Form Section 3: Qualitative & Quantitative KPI -->
+    <section class="card-section" id="section3">
+      <div class="card-header">
+        <h2><i class="fa-solid fa-chart-line"></i> 區塊 3：質化與量化成效設定</h2>
+      </div>
+      <div class="card-body">
+        <div class="kpi-box">
+          <div class="kpi-title"><i class="fa-solid fa-lightbulb"></i> 質化成效預期：</div>
+          <ol class="kpi-list">
+            <li>強化參與教師具備數位教學設備及生成式 AI 軟體工具之實務應用能力。</li>
+            <li>協助參與教師產出教育部教學實踐研究計畫成果與創新教案設計。</li>
+          </ol>
+        </div>
+
+        <div class="kpi-box mt-3">
+          <div class="kpi-title"><i class="fa-solid fa-bullseye"></i> 量化成效指標設定與問卷連動：</div>
+          <div class="form-grid mt-2">
+            <div class="form-group">
+              <label>量化指標 1</label>
+              <input type="text" class="form-control" value="【報部指標】教師參與實務研習人次：目標 90 人次" readonly>
+            </div>
+            <div class="form-group">
+              <label>量化指標 2</label>
+              <input type="text" class="form-control" value="【校級指標】產出創新數位教材：目標 5 件" readonly>
+            </div>
+          </div>
+          <div class="checkbox-box mt-3">
+            <label><input type="checkbox" id="chkQuestionnaire" checked> <strong>啟用系統自動生成線上回饋問卷</strong> (預設滿意度問卷評分門檻：85% 滿意度)</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Form Section 4: KEY Focus Budget Module -->
+    <section class="card-section highlight-section" id="section4">
+      <div class="card-header">
+        <div>
+          <h2><i class="fa-solid fa-coins"></i> 區塊 4：【重點設計】經費編列與法規檢核模組</h2>
+          <p class="section-desc">結合主計標準單價防呆、2.11% 二代健保自動計算、大寫金額轉換與「其它」動態展開功能</p>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-sm btn-primary" id="btnAddBudgetItem"><i class="fa-solid fa-plus"></i> 新增經費項目</button>
+          <button class="btn btn-sm btn-warning" id="btnAutoInsurance"><i class="fa-solid fa-bolt"></i> ⚡ 一鍵自動帶入補充保費 (2.11%)</button>
+          <button class="btn btn-sm btn-secondary" id="btnRecalcBudget"><i class="fa-solid fa-rotate"></i> 重新計算</button>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <!-- Notification Banner -->
+        <div class="alert alert-info">
+          <i class="fa-solid fa-circle-info alert-icon"></i>
+          <div>
+            <strong>經費編列防呆規範提醒：</strong>
+            <ul class="alert-list">
+              <li>選取 <strong>【其它（自訂項目）】</strong> 時，系統將自動展開高亮「自訂項目名稱」欄位並列為必填。</li>
+              <li>外聘專家鐘點費預設單價上限 $2,000 元/時；業務雜支不得超過總費用扣除固定人事後之 10%。</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Budget Table -->
+        <div class="table-wrapper">
+          <table class="custom-table" id="budgetTable">
+            <thead>
+              <tr>
+                <th style="width: 50px;">項次</th>
+                <th style="width: 220px;">經費項目 (標準下拉選單)</th>
+                <th style="width: 200px;">自訂項目名稱 <span class="badge badge-danger">選「其它」必填</span></th>
+                <th style="width: 100px;">單價 (元)</th>
+                <th style="width: 90px;">數量</th>
+                <th style="width: 90px;">單位</th>
+                <th style="width: 110px;">小計 (元)</th>
+                <th>用途與計算說明 / 備註</th>
+                <th style="width: 60px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="budgetTbody">
+              <!-- Default Rows -->
+              <tr data-item-code="ITEM_01">
+                <td class="text-center row-idx">1</td>
+                <td>
+                  <select class="form-control form-control-sm budget-select">
+                    <option value="ITEM_01" selected>講座鐘點費 (校外專家)</option>
+                    <option value="ITEM_02">講座鐘點費 (校內人員)</option>
+                    <option value="ITEM_03">二代健保補充保費 (2.11%)</option>
+                    <option value="ITEM_04">專家出席費 / 諮詢費</option>
+                    <option value="ITEM_05">交通費 (差旅/專家)</option>
+                    <option value="ITEM_07">膳食費 (午餐/便當)</option>
+                    <option value="ITEM_08">印刷費 / 影印裝訂費</option>
+                    <option value="ITEM_99">【其它（自訂項目）】</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm custom-name-input disabled-input" placeholder="(選「其它」時高亮必填)" disabled>
+                </td>
+                <td><input type="number" class="form-control form-control-sm b-price" value="2000"></td>
+                <td><input type="number" class="form-control form-control-sm b-qty" value="2"></td>
+                <td>
+                  <select class="form-control form-control-sm b-unit">
+                    <option value="節" selected>節</option>
+                    <option value="時">時</option>
+                    <option value="人">人</option>
+                    <option value="批">批</option>
+                  </select>
+                </td>
+                <td class="text-right b-subtotal font-weight-bold">4,000</td>
+                <td><input type="text" class="form-control form-control-sm b-note" value="外聘專家專題演講（2小時，單價2,000元/時）"></td>
+                <td class="text-center">
+                  <button class="btn-icon btn-danger btn-del-budget"><i class="fa-solid fa-trash"></i></button>
+                </td>
+              </tr>
+
+              <tr data-item-code="ITEM_03">
+                <td class="text-center row-idx">2</td>
+                <td>
+                  <select class="form-control form-control-sm budget-select">
+                    <option value="ITEM_01">講座鐘點費 (校外專家)</option>
+                    <option value="ITEM_03" selected>二代健保補充保費 (2.11%)</option>
+                    <option value="ITEM_05">交通費 (差旅/專家)</option>
+                    <option value="ITEM_07">膳食費 (午餐/便當)</option>
+                    <option value="ITEM_99">【其它（自訂項目）】</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm custom-name-input disabled-input" placeholder="(選「其它」時高亮必填)" disabled>
+                </td>
+                <td><input type="number" class="form-control form-control-sm b-price" value="84"></td>
+                <td><input type="number" class="form-control form-control-sm b-qty" value="1"></td>
+                <td><input type="text" class="form-control form-control-sm b-unit-text" value="批" readonly></td>
+                <td class="text-right b-subtotal font-weight-bold">84</td>
+                <td><input type="text" class="form-control form-control-sm b-note" value="校外專家鐘點費 $4,000 × 2.11% = $84.44 (系統一鍵試算)"></td>
+                <td class="text-center">
+                  <button class="btn-icon btn-danger btn-del-budget"><i class="fa-solid fa-trash"></i></button>
+                </td>
+              </tr>
+
+              <tr data-item-code="ITEM_07">
+                <td class="text-center row-idx">3</td>
+                <td>
+                  <select class="form-control form-control-sm budget-select">
+                    <option value="ITEM_01">講座鐘點費 (校外專家)</option>
+                    <option value="ITEM_03">二代健保補充保費 (2.11%)</option>
+                    <option value="ITEM_07" selected>膳食費 (午餐/便當)</option>
+                    <option value="ITEM_08">印刷費 / 影印裝訂費</option>
+                    <option value="ITEM_99">【其它（自訂項目）】</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm custom-name-input disabled-input" placeholder="(選「其它」時高亮必填)" disabled>
+                </td>
+                <td><input type="number" class="form-control form-control-sm b-price" value="100"></td>
+                <td><input type="number" class="form-control form-control-sm b-qty" value="90"></td>
+                <td>
+                  <select class="form-control form-control-sm b-unit">
+                    <option value="份" selected>份</option>
+                    <option value="人">人</option>
+                    <option value="批">批</option>
+                  </select>
+                </td>
+                <td class="text-right b-subtotal font-weight-bold">9,000</td>
+                <td><input type="text" class="form-control form-control-sm b-note" value="研習午餐便當，100元/人 × 90份"></td>
+                <td class="text-center">
+                  <button class="btn-icon btn-danger btn-del-budget"><i class="fa-solid fa-trash"></i></button>
+                </td>
+              </tr>
+
+              <!-- Custom Item (Other) Example Row -->
+              <tr data-item-code="ITEM_99" class="highlight-row">
+                <td class="text-center row-idx">4</td>
+                <td>
+                  <select class="form-control form-control-sm budget-select">
+                    <option value="ITEM_01">講座鐘點費 (校外專家)</option>
+                    <option value="ITEM_07">膳食費 (午餐/便當)</option>
+                    <option value="ITEM_99" selected>【其它（自訂項目）】</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm custom-name-input custom-active" value="專利前案檢索分析服務費" placeholder="請填寫自訂項目名稱">
+                </td>
+                <td><input type="number" class="form-control form-control-sm b-price" value="8000"></td>
+                <td><input type="number" class="form-control form-control-sm b-qty" value="1"></td>
+                <td><input type="text" class="form-control form-control-sm b-unit-custom" value="案"></td>
+                <td class="text-right b-subtotal font-weight-bold">8,000</td>
+                <td><input type="text" class="form-control form-control-sm b-note" value="配合產學合作專題製作之第三方專利前案檢索費用"></td>
+                <td class="text-center">
+                  <button class="btn-icon btn-danger btn-del-budget"><i class="fa-solid fa-trash"></i></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Budget Summary Box -->
+        <div class="budget-summary-card mt-3">
+          <div class="summary-row">
+            <div class="summary-label">合計申請金額：</div>
+            <div class="summary-value" id="lblTotalAmount">新臺幣 <span id="valTotalNumber">21,084</span> 元整</div>
+          </div>
+          <div class="summary-row mt-1">
+            <div class="summary-label">中文大寫金額：</div>
+            <div class="summary-capital" id="lblChineseCapital">貳萬壹仟零捌拾肆元整</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Form Section 5: Attachments & Workflow Sign-off -->
+    <section class="card-section" id="section5">
+      <div class="card-header">
+        <h2><i class="fa-solid fa-file-arrow-up"></i> 區塊 5：佐證附件上傳與線上簽核送出</h2>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label class="required">活動議程表 (PDF/DOCX)</label>
+            <div class="file-upload-box">
+              <i class="fa-solid fa-cloud-arrow-up file-icon"></i>
+              <span>拖曳檔案至此或 <strong>點擊選擇檔案</strong> (檔案大小 < 20MB)</span>
+              <input type="file" class="file-input" accept=".pdf,.docx">
+            </div>
+            <div class="file-uploaded-list">
+              <span class="file-tag"><i class="fa-solid fa-paperclip"></i> 高教深耕_AI工作坊議程表.pdf (420 KB) <i class="fa-solid fa-xmark remove-file"></i></span>
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label>講師履歷與專業資格說明 / 估價單 (可選)</label>
+            <div class="file-upload-box">
+              <i class="fa-solid fa-cloud-arrow-up file-icon"></i>
+              <span>上傳講師履歷或專利前案檢索報價單 (PDF/ZIP)</span>
+              <input type="file" class="file-input" accept=".pdf,.zip,.png,.jpg">
+            </div>
+          </div>
+        </div>
+
+        <!-- Workflow Review Box -->
+        <div class="workflow-preview mt-4">
+          <h3><i class="fa-solid fa-diagram-next"></i> 線上簽核預覽關卡 (自動派案)</h3>
+          <div class="workflow-steps">
+            <div class="wf-step completed">
+              <i class="fa-solid fa-circle-check"></i>
+              <span>1. 填表申請人</span>
+              <small>範例人員 (已完成)</small>
+            </div>
+            <div class="wf-arrow"><i class="fa-solid fa-angle-right"></i></div>
+            <div class="wf-step current">
+              <i class="fa-solid fa-circle-play"></i>
+              <span>2. 單位主管</span>
+              <small>資管系主任</small>
+            </div>
+            <div class="wf-arrow"><i class="fa-solid fa-angle-right"></i></div>
+            <div class="wf-step">
+              <i class="fa-solid fa-circle"></i>
+              <span>3. 管考組</span>
+              <small>深耕計畫辦公室</small>
+            </div>
+            <div class="wf-arrow"><i class="fa-solid fa-angle-right"></i></div>
+            <div class="wf-step">
+              <i class="fa-solid fa-circle"></i>
+              <span>4. 主計室</span>
+              <small>經費稽核</small>
+            </div>
+            <div class="wf-arrow"><i class="fa-solid fa-angle-right"></i></div>
+            <div class="wf-step">
+              <i class="fa-solid fa-circle"></i>
+              <span>5. 校長/研發長</span>
+              <small>終審核定</small>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Preview -->
+  <div class="modal-overlay" id="modalPreview">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-file-lines"></i> 高教深耕計畫 活動申請書 (系統自動生成套印檔預覽)</h3>
+        <button class="modal-close" id="btnCloseModal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" id="modalPreviewBody">
+        <!-- Content inserted dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnPrintModal"><i class="fa-solid fa-print"></i> 列印 / 另存 PDF</button>
+        <button class="btn btn-primary" id="btnConfirmSubmitModal"><i class="fa-solid fa-paper-plane"></i> 確認無誤，送出簽核</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toast">
+    <i class="fa-solid fa-circle-check toast-icon"></i>
+    <span id="toastMsg">草稿已成功暫存於系統！</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
