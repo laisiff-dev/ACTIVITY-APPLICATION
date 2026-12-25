@@ -1,233 +1,115 @@
-// 輔英科技大學 USR 管考平台 - 自動化提醒與異常升級引擎 (ReminderEngine)
+// 整合管考平台 V2.0 — 自動提醒與升級引擎。提醒由資料即時計算，事項處理完成後自動消失。
 (function (global) {
   'use strict';
+  const S = global.FYSeedData, R = S.RULES;
+  const money = n => Number(n || 0).toLocaleString();
 
-  function daysBetween(dateStrA, dateStrB) {
-    if (!dateStrA || !dateStrB) return 0;
-    const a = new Date(dateStrA + 'T00:00:00');
-    const b = new Date(dateStrB + 'T00:00:00');
-    return Math.round((b - a) / (1000 * 60 * 60 * 24));
-  }
+  // level 0 承辦人；1 加主持人／單位主管；2 再加計畫辦公室與終審主管
+  const AUDIENCE = [['STAFF'], ['STAFF', 'PI', 'HEAD'], ['STAFF', 'PI', 'HEAD', 'CHIEF']];
 
-  function evaluateAlerts(projectFilterId = 'ALL') {
-    const store = global.FYStore;
-    const state = store.getState();
-    const todayStr = global.FYSeedData.formatDateOffset(0);
-    const dismissed = new Set(state.dismissedAlerts || []);
-    const alerts = [];
-
-    const projects = projectFilterId === 'ALL'
-      ? store.getProjects()
-      : store.getProjects().filter(p => p.id === projectFilterId);
-
-    const projMap = {};
-    projects.forEach(p => { projMap[p.id] = p; });
-
-    // 1. 任務到期預警 & 任務逾期升級
-    store.getTasks(projectFilterId).forEach(task => {
-      if (task.progress >= 100 || task.status === 'COMPLETED') return;
-      const proj = projMap[task.projectId];
-      if (!proj) return;
-
-      const daysLeft = daysBetween(todayStr, task.dueDate);
-      if (daysLeft < 0) {
-        const overdueDays = Math.abs(daysLeft);
-        let escalation = '承辦人';
-        if (overdueDays >= 7) escalation = `${task.owner} → 升級通知 ${proj.piName} ＋ USR 推動辦公室`;
-        else if (overdueDays >= 3) escalation = `${task.owner} → 升級通知 ${proj.piName}`;
-
-        alerts.push({
-          id: `AL-TASK-OVERDUE-${task.id}`,
-          severity: 'CRITICAL',
-          category: '任務逾期',
-          projectId: proj.id,
-          projectName: proj.name,
-          tier: proj.tier,
-          targetId: task.id,
-          targetTab: 'tasks',
-          owner: task.owner,
-          ownerEmail: task.ownerEmail || proj.coordinatorEmail,
-          escalation,
-          title: `【逾期 ${overdueDays} 天】${task.wbsCode} ${task.title}`,
-          detail: `原定完成日 ${task.dueDate}，目前進度僅 ${task.progress}%。請立即更新執行進度或說明展延原因。`,
-          daysMetric: -overdueDays
-        });
-      } else if (daysLeft <= 14 && task.progress < 80) {
-        alerts.push({
-          id: `AL-TASK-SOON-${task.id}`,
-          severity: daysLeft <= 3 ? 'CRITICAL' : 'WARNING',
-          category: '任務即期',
-          projectId: proj.id,
-          projectName: proj.name,
-          tier: proj.tier,
-          targetId: task.id,
-          targetTab: 'tasks',
-          owner: task.owner,
-          ownerEmail: task.ownerEmail || proj.coordinatorEmail,
-          escalation: `第一線提醒：${task.owner}`,
-          title: `【倒數 ${daysLeft} 天】${task.wbsCode} ${task.title}`,
-          detail: `截止日為 ${task.dueDate}，目前進度 ${task.progress}%，建議提前檢視交付物（${task.deliverable || '佐證資料'}）。`,
-          daysMetric: daysLeft
-        });
-      }
-    });
-
-    // 2. 活動結束後：成果催繳 (+7 天) & 經費核銷催辦 (+14 天)
-    store.getActivities(projectFilterId).forEach(act => {
-      if (act.approvalStatus !== 'APPROVED') return;
-      const proj = projMap[act.projectId];
-      if (!proj) return;
-
-      const daysAfterEnd = daysBetween(act.endDate, todayStr);
-      if (daysAfterEnd <= 0) return;
-
-      // 成果未繳
-      if (!act.outcome || !act.outcome.submitted) {
-        if (daysAfterEnd >= 7) {
-          const isSevere = daysAfterEnd >= 14;
-          alerts.push({
-            id: `AL-OUTCOME-${act.id}`,
-            severity: isSevere ? 'CRITICAL' : 'WARNING',
-            category: '成果催繳',
-            projectId: proj.id,
-            projectName: proj.name,
-            tier: proj.tier,
-            targetId: act.id,
-            targetTab: 'outcomes',
-            owner: act.applicant,
-            ownerEmail: act.applicantEmail || proj.coordinatorEmail,
-            escalation: isSevere ? `${act.applicant} → 升級通知 ${proj.piName}` : `第一線提醒：${act.applicant}`,
-            title: `【成果缺繳 ${daysAfterEnd} 天】${act.title}`,
-            detail: `活動已於 ${act.endDate} 結束，請儘速回填實到人次、問卷滿意度、SDGs 標籤與質化紀實。`,
-            daysMetric: -daysAfterEnd
-          });
-        }
-      }
-
-      // 經費未核銷
-      if (!act.reimbursement || act.reimbursement.status !== 'VERIFIED') {
-        if (daysAfterEnd >= 14) {
-          const isSevere = daysAfterEnd >= 21;
-          alerts.push({
-            id: `AL-REIMB-${act.id}`,
-            severity: 'CRITICAL',
-            category: '核銷催辦',
-            projectId: proj.id,
-            projectName: proj.name,
-            tier: proj.tier,
-            targetId: act.id,
-            targetTab: 'reimbursement',
-            owner: act.applicant,
-            ownerEmail: act.applicantEmail || proj.coordinatorEmail,
-            escalation: isSevere ? `${act.applicant} → 升級通知 ${proj.piName} ＋ USR 辦公室` : `${act.applicant} ＋ 計畫助理`,
-            title: `【逾期未核銷 ${daysAfterEnd} 天】${act.title}（圈存 NT$ ${Number(act.requestedBudget).toLocaleString()}）`,
-            detail: `活動於 ${act.endDate} 結束，已逾 14 天尚未完成核銷入帳，圈存金額尚未釋放結餘，影響計畫實支執行率。`,
-            daysMetric: -daysAfterEnd
-          });
-        }
-      }
-    });
-
-    // 3. 計畫經費執行率預警
-    projects.forEach(proj => {
-      const m = store.getProjectMetrics(proj.id);
-      if (m.executionRate < proj.expectedExecThreshold) {
-        const gap = Math.round((proj.expectedExecThreshold - m.executionRate) * 10) / 10;
-        const neededAmount = Math.round(m.totalBudget * (proj.expectedExecThreshold / 100) - m.expended);
-        alerts.push({
-          id: `AL-EXEC-${proj.id}`,
-          severity: gap >= 15 ? 'CRITICAL' : 'WARNING',
-          category: '執行率預警',
-          projectId: proj.id,
-          projectName: proj.name,
-          tier: proj.tier,
-          targetId: proj.id,
-          targetTab: 'dashboard',
-          owner: proj.coordinator,
-          ownerEmail: proj.coordinatorEmail,
-          escalation: `${proj.coordinator} ＋ ${proj.piName} ＋ USR 推動辦公室`,
-          title: `【經費執行率落後】${proj.name}（實支 ${m.executionRate}% / 目標 ${proj.expectedExecThreshold}%）`,
-          detail: `目前實支 ${m.expended.toLocaleString()} 元（另有圈存 ${m.encumbered.toLocaleString()} 元待核銷），距離階段目標尚缺約 ${Math.max(0, neededAmount).toLocaleString()} 元，請加速核銷與活動排程。`,
-          daysMetric: -gap
-        });
-      }
-    });
-
-    // 4. 報部 / 校內評鑑里程碑倒數
-    (state.milestones || []).forEach(ms => {
-      const daysLeft = daysBetween(todayStr, ms.dueDate);
-      if (daysLeft >= 0 && daysLeft <= 30) {
-        const matchTier = projects.some(p => ms.appliesTo.includes(p.tier));
-        if (matchTier) {
-          alerts.push({
-            id: `AL-MS-${ms.id}`,
-            severity: daysLeft <= 10 ? 'WARNING' : 'INFO',
-            category: '管考里程碑',
-            projectId: 'ALL',
-            projectName: ms.appliesTo.includes('HUB') ? '校內 USR-HUB 三案' : '教育部 USR 深耕與萌芽案',
-            tier: ms.appliesTo[0],
-            targetId: ms.id,
-            targetTab: 'outcomes',
-            owner: ms.owner,
-            ownerEmail: 'user@example.com',
-            escalation: '全體對應計畫主持人與承辦人',
-            title: `【考評倒數 ${daysLeft} 天】${ms.title}`,
-            detail: `預定檢核日期 ${ms.dueDate}。請於「成果彙整與報表中心」確認各案核銷與佐證照片已補齊。`,
-            daysMetric: daysLeft
-          });
-        }
-      }
-    });
-
-    // 排序：CRITICAL -> WARNING -> INFO
-    const rank = { CRITICAL: 0, WARNING: 1, INFO: 2 };
-    alerts.sort((a, b) => rank[a.severity] - rank[b.severity] || a.daysMetric - b.daysMetric);
-
-    return alerts.map(a => ({
-      ...a,
-      isDismissed: dismissed.has(a.id)
-    }));
-  }
-
-  function generateNotificationDraft(alert, channel = 'EMAIL') {
-    if (channel === 'LINE') {
-      return [
-        `🔔【輔英科大 USR 管考系統自動提醒】`,
-        `📌 提醒類別：${alert.category}`,
-        `📁 所屬計畫：${alert.projectName}`,
-        `⚠️ 事項內容：${alert.title}`,
-        `📝 說明：${alert.detail}`,
-        `👤 通知／升級對象：${alert.escalation}`,
-        `👉 請登入「輔英高教深耕 × USR 整合管考平台」儘速處理，謝謝！`
-      ].join('\n');
+  function evaluateAlerts(filter) {
+    const store = global.FYStore, st = store.getState(), today = S.formatDateOffset(0), days = store.daysBetween;
+    const out = [];
+    const piName = p => p.pi || `${p.unit}主管`;
+    const office = p => S.PROGRAMS[p.program].office;
+    function chain(p, owner, level) { return [owner, level >= 1 && piName(p), level >= 2 && office(p)].filter(Boolean).join(' → '); }
+    function add(p, a, level) {
+      out.push({ program: p.program, year: p.year, projectName: p.short, projectFullName: p.name, level, audience: [...new Set([...(AUDIENCE[level] || []), 'OFFICE', ...(a.roles || [])])], ...a });
     }
 
+    store.getTasks(filter).forEach(t => {
+      if (t.progress >= 100) return;
+      const p = store.getProjectById(t.projectId), left = days(today, t.dueDate);
+      const base = { tab: 'tasks', targetId: t.id, owner: t.owner, email: t.ownerEmail, days: left, category: '任務進度', demo: t.demo };
+      if (left < 0) {
+        const od = -left, lv = od >= R.taskEscalateOfficeDays ? 2 : od >= R.taskEscalatePiDays ? 1 : 0;
+        add(p, { ...base, id: `TASK-OD-${t.id}`, severity: 'CRITICAL', title: `任務逾期 ${od} 天：${t.title}`, detail: `期限 ${t.dueDate}，目前進度 ${t.progress}%。請更新進度或說明展延原因。`, chain: chain(p, t.owner, lv) }, lv);
+      } else if (left <= R.taskSoonDays && t.progress < 80) {
+        add(p, { ...base, id: `TASK-SOON-${t.id}`, severity: 'WARNING', title: `任務 ${left} 天後到期：${t.title}`, detail: `期限 ${t.dueDate}，目前進度 ${t.progress}%。應交付：${t.deliverable || '佐證資料'}。`, chain: chain(p, t.owner, 0) }, 0);
+      }
+    });
+
+    store.getActivities(filter).forEach(a => {
+      const p = store.getProjectById(a.projectId);
+      const base = { targetId: a.id, owner: a.applicant, email: a.applicantEmail, demo: a.demo };
+      const t = store.signTarget(a);
+      if (t) {
+        const stage = store.currentStage(a), w = days(t.stageSince || today, today);
+        if (w >= R.signWaitDays) add(p, { ...base, id: `SIGN-${a.id}-${t.stageIndex}`, tab: 'approvals', owner: stage.label, email: '', category: '簽核逾時', roles: [stage.role], severity: w >= R.signEscalateDays ? 'CRITICAL' : 'WARNING', days: -w, title: `待「${stage.label}」簽核 ${w} 天：${a.title}`, detail: `案號 ${a.id}，金額 ${money(t === a ? a.amount : t.newAmount)} 元。`, chain: w >= R.signEscalateDays ? `${stage.label} → ${office(p)}` : stage.label }, w >= R.signEscalateDays ? 2 : 0);
+      }
+      const ret = a.status === 'RETURNED' ? a : (a.change && a.change.status === 'RETURNED' && a.status === 'APPROVED' && a.reimbursement.status === 'NONE' ? a.change : null);
+      if (ret) { const w = days(ret.stageSince || today, today); if (w >= R.signWaitDays) add(p, { ...base, id: `RET-${a.id}`, tab: 'apply', category: '退回待補正', severity: 'WARNING', days: -w, title: `退回 ${w} 天未補正：${a.title}`, detail: `退回原因：${ret.returnReason}`, chain: a.applicant }, 0); }
+      if (a.status !== 'APPROVED') return;
+
+      const after = days(a.endDate, today);
+      if (!a.outcome.submitted && after >= R.outcomeDays) {
+        const lv = after >= R.reimbEscalateDays ? 2 : after >= R.outcomeEscalateDays ? 1 : 0;
+        add(p, { ...base, id: `OUT-${a.id}`, tab: 'outcomes', category: '成果催繳', severity: lv ? 'CRITICAL' : 'WARNING', days: -after, title: `活動結束 ${after} 天未填成果：${a.title}`, detail: `活動於 ${a.endDate} 結束，請填報人次、問卷、照片與成果摘要。`, chain: chain(p, a.applicant, lv) }, lv);
+      }
+      const rs = a.reimbursement.status;
+      if (rs === 'SUBMITTED') {
+        const w = days(a.reimbursement.submittedDate, today);
+        if (w >= R.signWaitDays) add(p, { ...base, id: `RVER-${a.id}`, tab: 'reimb', owner: '會計室', email: '', roles: ['ACCOUNT'], category: '核銷待審', severity: 'WARNING', days: -w, title: `核銷待會計室審核 ${w} 天：${a.title}`, detail: `憑證 ${a.reimbursement.voucherNo}，實支 ${money(a.reimbursement.actualAmount)} 元。`, chain: '會計室' }, 0);
+      } else if (rs !== 'VERIFIED' && after >= R.reimbDays) {
+        const lv = after >= R.reimbEscalateDays ? 2 : 0;
+        add(p, { ...base, id: `REIM-${a.id}`, tab: 'reimb', roles: ['ACCOUNT'], category: '核銷催辦', severity: 'CRITICAL', days: -after, title: `活動結束 ${after} 天未完成核銷：${a.title}`, detail: `圈存 ${money(a.amount)} 元尚未核銷${rs === 'RETURNED' ? `；前次退回：${a.reimbursement.returnReason}` : ''}。`, chain: chain(p, a.applicant, lv) }, lv);
+      }
+    });
+
+    store.getProjects(filter).forEach(p => {
+      const m = store.getProjectMetrics(p.id);
+      const base = { tab: 'overview', targetId: p.id, owner: p.coordinator || p.unit, email: p.coordinatorEmail || '' };
+      if (m.gap >= R.execYellowGap && m.expected > 0) {
+        const red = m.gap >= R.execRedGap;
+        add(p, { ...base, id: `EXEC-${p.id}`, roles: ['ACCOUNT'], category: '執行率落後', severity: red ? 'CRITICAL' : 'WARNING', days: 0, title: `實支率 ${m.rate}%，低於查核點 ${m.expected}%：${p.short}`, detail: `資料截至 ${m.asOf}。另有圈存 ${money(m.encumbered)} 元待核銷。`, chain: chain(p, p.coordinator || p.unit, red ? 2 : 1) }, red ? 2 : 1);
+      }
+      if (p.grant === null) add(p, { ...base, id: `DATA-${p.id}`, roles: ['ACCOUNT'], category: '資料待補', severity: 'INFO', days: 0, title: `核定金額待確認：${p.name}`, detail: p.note || '請補登核定金額。', chain: office(p) }, 0);
+      global.FYBudgetEngine.checkProject(p).forEach((msg, i) => add(p, { ...base, id: `RULE-${p.id}-${i}`, category: '經費規則', severity: 'WARNING', days: 0, title: `${p.short}：${msg}`, detail: '依第四期 USR 徵件須知檢核。', chain: chain(p, p.coordinator || p.unit, 1) }, 1));
+    });
+
+    const wide = !filter || !filter.projectId || filter.projectId === 'ALL';
+    if (wide) {
+      store.getMilestones(filter).forEach(ms => {
+        if (ms.done) return;
+        const left = days(today, ms.dueDate); if (left > R.milestoneSoonDays) return;
+        const pseudo = { program: ms.program, year: ms.year, short: S.PROGRAMS[ms.program].short, name: S.PROGRAMS[ms.program].name };
+        const lv = left < 0 ? 2 : 1;
+        add(pseudo, { id: `MS-${ms.id}`, tab: 'overview', targetId: ms.id, owner: ms.owner, email: '', roles: ['ACCOUNT'], category: '重要期限', severity: left < 0 || left <= 7 ? 'CRITICAL' : left <= 14 ? 'WARNING' : 'INFO', days: left, title: left < 0 ? `期限已過 ${-left} 天：${ms.title}` : `${left} 天後到期：${ms.title}`, detail: `期限 ${ms.dueDate}。依據：${ms.basis}。`, chain: ms.owner }, lv);
+      });
+      store.getCases(filter).forEach(c => {
+        if (c.status !== 'OPEN') return;
+        const left = days(today, c.dueDate);
+        if (!(left < 0 || c.light === 'RED' || left <= 7)) return;
+        const pseudo = { program: c.program, year: c.year, short: S.PROGRAMS[c.program].short, name: S.PROGRAMS[c.program].name };
+        const lv = left <= -R.taskEscalateOfficeDays ? 2 : left < 0 ? 1 : 0;
+        add(pseudo, { id: `CASE-${c.id}`, tab: 'tasks', targetId: c.id, owner: c.owner, email: '', category: '管考列管案', severity: left < 0 || c.light === 'RED' ? 'CRITICAL' : 'WARNING', days: left, title: `${left < 0 ? `列管案逾期 ${-left} 天` : `列管案 ${left} 天後到期`}：${c.subject}`, detail: `${c.resolution} 最新進度：${c.progress || '未填'}`, chain: lv === 2 ? `${c.owner} → 副校長` : c.owner, demo: c.demo }, lv);
+      });
+      ['115', '116'].concat(st.projects.map(p => p.year)).filter((y, i, l) => l.indexOf(y) === i).forEach(y => {
+        if (filter && filter.year && filter.year !== 'ALL' && filter.year !== y) return;
+        if (filter && filter.program && !['ALL', 'ZF'].includes(filter.program)) return;
+        const z = store.getZfRatio(y);
+        if (z.known) z.issues.forEach((msg, i) => add({ program: 'ZF', year: y, short: '整發經費', name: '整體發展獎勵補助經費' }, { id: `ZF-${y}-${i}`, tab: 'overview', targetId: '', owner: '會計室', email: '', roles: ['ACCOUNT'], category: '經資門比率', severity: 'CRITICAL', days: 0, title: msg, detail: `資本門 ${money(z.capital)} 元、經常門 ${money(z.current)} 元，資本門占 ${(z.ratio * 100).toFixed(1)}%。`, chain: '會計室 → 秘書處' }, 2));
+      });
+    }
+
+    const rank = { CRITICAL: 0, WARNING: 1, INFO: 2 };
+    return out.map(a => ({ ...a, snoozedUntil: st.snoozed[a.id] > today ? st.snoozed[a.id] : null, notifiedOn: st.notified[a.id] || null }))
+      .sort((a, b) => rank[a.severity] - rank[b.severity] || a.days - b.days);
+  }
+
+  /** 依目前角色取得未暫緩的提醒 */
+  function alertsForRole(filter, role) { return evaluateAlerts(filter).filter(a => !a.snoozedUntil && a.audience.includes(role)); }
+
+  function generateNotificationDraft(a, channel) {
+    // 外送訊息只放必要資訊：金額一律遮蔽，LINE 不含計畫名稱、事由與人員
+    if (channel === 'LINE') return [`【輔英科大管考提醒】${a.category}`, `案件代碼：${a.targetId || a.id}`, '請至整合管考平台查看內容並處理，謝謝。'].join('\n');
+    const mask = t => t.replace(/[\d,]+ 元/g, '（金額請至平台查看）');
     return {
-      to: alert.ownerEmail || 'user@example.com',
-      subject: `[輔英科大 USR 管考自動提醒] ${alert.category} - ${alert.title}`,
-      body: [
-        `${alert.owner} 您好：`,
-        ``,
-        `本信件由「輔英科技大學 高教深耕 × USR 整合管考平台」自動發送。`,
-        `系統偵測到您負責之計畫項目需儘速處理：`,
-        ``,
-        `■ 所屬計畫：${alert.projectName}`,
-        `■ 提醒類別：${alert.category}`,
-        `■ 事項摘要：${alert.title}`,
-        `■ 詳細說明：${alert.detail}`,
-        `■ 追蹤層級：${alert.escalation}`,
-        ``,
-        `請儘速登入管考平台更新任務進度、補齊成果資料或送出經費核銷單。`,
-        `若已完成辦理，請忽略此提醒或於系統內標記結案。`,
-        ``,
-        `輔英科技大學 USR 推動辦公室 / 計畫管考組 敬上`
-      ].join('\n')
+      to: a.email || '',
+      subject: `[管考提醒] ${a.category}（${a.targetId || a.id}）`,
+      body: [`${a.owner} 您好：`, '', `以下事項需要您處理：`, '', `事項：${a.title}`, `計畫：${a.projectFullName}（${a.year} 年度）`, `說明：${mask(a.detail)}`, `通知對象：${a.chain}`, '', '請至「高教深耕・整發・USR 整合管考平台」更新資料。更新完成後，此提醒會自動解除。', '', `輔英科技大學 ${S.PROGRAMS[a.program].office} 敬上`].join('\n')
     };
   }
 
-  global.FYReminderEngine = {
-    evaluateAlerts,
-    generateNotificationDraft,
-    daysBetween
-  };
+  global.FYReminderEngine = { evaluateAlerts, alertsForRole, generateNotificationDraft };
 })(window);

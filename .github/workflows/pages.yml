@@ -1,0 +1,35 @@
+# 只發佈網頁必要檔案；規格書、Word 檔與內部資料不會進入公開網站
+name: Deploy GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    # Pages 尚未啟用時略過自動部署；啟用後可手動執行第一次
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 整理公開檔案
+        run: |
+          test ! -e _internal
+          mkdir -p _site
+          cp index.html app.js styles.css .nojekyll _site/
+          cp -r js _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

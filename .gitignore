@@ -2,3 +2,7 @@
 *.tmp
 .DS_Store
 Thumbs.db
+# 內部資料與舊版備份，不得上傳
+_internal/
+_backup_v1/
+內部資料_*
